@@ -52,25 +52,26 @@
     .btn-done { background: #333; color: #888; cursor: default; }
     button:disabled { opacity: 0.7; cursor: not-allowed; }
 
-    .invite-banner {
+    .invite-banner, .redeem-box {
       background: linear-gradient(135deg, #2c2208, #1e1e1e);
-      border: 1px solid #f5b041; border-radius: 12px; padding: 14px;
+      border: 1px solid #f5b041; border-radius: 12px; padding: 15px;
       width: 100%; text-align: center; margin-bottom: 12px;
     }
-    .invite-banner .btn-gold { width: 100%; padding: 11px; font-size: 14px; margin-top: 10px; }
+    .redeem-box { background: #1e1e1e; border-color: #2ecc71; }
+    .invite-banner .btn-gold, .redeem-box .btn-green { width: 100%; padding: 12px; font-size: 14px; margin-top: 10px; }
 
     .nav {
       display: flex; background: #181818; border-top: 1px solid #2a2a2a;
       padding: 8px 0; justify-content: space-around;
     }
     .nav-btn {
-      background: none; color: #888; font-size: 13px; padding: 6px 16px;
+      background: none; color: #888; font-size: 12px; padding: 6px 12px;
       border-radius: 8px; min-width: auto;
     }
     .nav-btn.active { background: #2a2a2a; color: #f5b041; }
   </style>
 </head>
-<body>
+  <body>
 
   <div class="header">
     <div class="score-label">رصيدك الحالي من Kotuchi</div>
@@ -80,7 +81,7 @@
   <!-- شاشة اللعب -->
   <div id="tab-play" class="tab-content active">
     <div class="coin" id="coin">
-      <img src="Coin[1].png" alt="Kotuchi Coin">
+      <img src="coin(1).png" alt="Kotuchi Coin">
     </div>
     <div class="energy-box">
       <div>⚡ الطاقة: <span id="energy-text">500</span> / 500</div>
@@ -102,12 +103,27 @@
     <div id="refs-list" style="width: 100%;"></div>
   </div>
 
+  <!-- شاشة استبدال النقاط لطلب الحلقات -->
+  <div id="tab-redeem" class="tab-content">
+    <div class="invite-banner">
+      <div style="font-size: 14px;">رصيد تذاكر الطلبات: <strong id="ticket-count" style="color:#2ecc71; font-size:18px;">0</strong> 🎟️</div>
+      <p style="font-size: 12px; color: #aaa; margin-top: 5px;">سعر التذكرة الواحدة: 10,000 عملة Kotuchi</p>
+      <button class="btn-gold" onclick="buyTicket()">شراء تذكرة طلب (10,000 🪙)</button>
+    </div>
+
+    <div class="redeem-box">
+      <h4 style="color: #2ecc71; margin-bottom: 6px;">🎬 البحث الفوري في المكتبة</h4>
+      <p style="font-size: 12px; color: #bbb; line-height: 1.5;">عند استخدام التذكرة، سيتم تحويلك تلقائياً إلى بوت المكتبة للبحث عن مسلسلك أو فيلمك واستلامه فوراً.</p>
+      <button class="btn-green" onclick="submitEpisodeRequest()">استخدام تذكرة والبحث الآن 🚀</button>
+    </div>
+  </div>
 
   <!-- شريط التنقل -->
   <div class="nav">
     <button class="nav-btn active" onclick="switchTab('play', this)">🪙 النقر</button>
     <button class="nav-btn" onclick="switchTab('tasks', this)">📋 المهام</button>
     <button class="nav-btn" onclick="switchTab('refs', this)">👥 الإحالات</button>
+    <button class="nav-btn" onclick="switchTab('redeem', this)">🎬 الطلبات</button>
   </div>
 
   <script>
@@ -118,39 +134,58 @@
     let energy = 500;
     const maxEnergy = 500;
     let referrals = 0;
+    let tickets = 0;
     let claimedRefs = {};
     let taskStatus = {};
     let verifyingTasks = {};
     let failedWarning = {};
+
     const botUsername = "kotuchi_bot";
+    const archiveBotUsername = "kotuchibot"; // بدون علامة @
+    const TICKET_PRICE = 10000;
     const VERIFY_SECONDS = 20;
 
-    // قائمة المهام (عدّل الروابط هنا لوضع روابط قنواتك وحساباتك الحقيقية)
+    // قائمة المهام بالإنجليزية مع روابطك الحقيقية
     const tasks = [
-      { id: "tg_channel", title: "Follow Official Telegram Channel", reward: 100000, url: "https://t.me/kotuchi" },
+       { id: "tg_channel", title: "Follow Official Telegram Channel", reward: 100000, url: "https://t.me/kotuchi" },
       { id: "tg_group", title: "Join Telegram Community Group", reward: 100000, url: "https://t.me/kotuchi_gr1" },
       { id: "twitter", title: "Follow Us on X (Twitter)", reward: 100000, url: "https://x.com/kotuchitv" },
       { id: "Rumble", title: "Subscribe to Our Rumble Channel", reward: 100000, url: "https://rumble.com/user/kotuchi" }
     ];
 
-    // مستويات الإحالات
     const refTiers = [
       { target: 25, reward: 1000000 },
       { target: 50, reward: 2000000 },
       { target: 100, reward: 5000000 }
     ];
+    function updateUI() {
+      document.getElementById('score').innerText = score.toLocaleString();
+      document.getElementById('energy-text').innerText = energy;
+      document.getElementById('energy-bar').style.width = (energy / maxEnergy * 100) + '%';
+      document.getElementById('ref-count').innerText = referrals;
+      document.getElementById('ticket-count').innerText = tickets;
+    }
 
-      // تشغيل الواجهة والمهام فوراً
+    function saveData() {
+      if (tg.CloudStorage) {
+        tg.CloudStorage.setItem('user_score', score.toString());
+        tg.CloudStorage.setItem('claimed_refs', JSON.stringify(claimedRefs));
+        tg.CloudStorage.setItem('task_status', JSON.stringify(taskStatus));
+        tg.CloudStorage.setItem('user_tickets', tickets.toString());
+      }
+    }
+
+    // تشغيل الواجهة فوراً ثم جلب البيانات من السحابة
     updateUI();
     renderTasks();
     renderRefs();
 
-    // استرجاع البيانات من سحابة تيليغرام
     if (tg.CloudStorage) {
-      tg.CloudStorage.getItems(['user_score', 'ref_count', 'claimed_refs', 'task_status'], (err, vals) => {
+      tg.CloudStorage.getItems(['user_score', 'ref_count', 'claimed_refs', 'task_status', 'user_tickets'], (err, vals) => {
         if (!err && vals) {
           score = parseInt(vals.user_score, 10) || 0;
           referrals = parseInt(vals.ref_count, 10) || 0;
+          tickets = parseInt(vals.user_tickets, 10) || 0;
           try { claimedRefs = JSON.parse(vals.claimed_refs || "{}"); } catch(e) {}
           try { taskStatus = JSON.parse(vals.task_status || "{}"); } catch(e) {}
           updateUI();
@@ -160,31 +195,18 @@
       });
     }
 
-
-    function saveData() {
-      tg.CloudStorage.setItem('user_score', score.toString());
-      tg.CloudStorage.setItem('claimed_refs', JSON.stringify(claimedRefs));
-      tg.CloudStorage.setItem('task_status', JSON.stringify(taskStatus));
-    }
-
-    function updateUI() {
-      document.getElementById('score').innerText = score.toLocaleString();
-      document.getElementById('energy-text').innerText = energy;
-      document.getElementById('energy-bar').style.width = (energy / maxEnergy * 100) + '%';
-      document.getElementById('ref-count').innerText = referrals;
-    }
-
     // النقر على العملة
     document.getElementById('coin').addEventListener('pointerdown', () => {
       if (energy > 0) {
         score += 1;
         energy -= 1;
         updateUI();
-        tg.HapticFeedback.impactOccurred('light');
-        tg.CloudStorage.setItem('user_score', score.toString());
+        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        if (tg.CloudStorage) tg.CloudStorage.setItem('user_score', score.toString());
       }
     });
-    // رصد عودة المستخدم للتطبيق قبل انتهاء المؤقت
+
+    // رصد عودة المستخدم قبل انتهاء المؤقت
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         const now = Date.now();
@@ -195,7 +217,7 @@
             clearInterval(verifyingTasks[id].timer);
             delete verifyingTasks[id];
             failedWarning[id] = true;
-            tg.HapticFeedback.notificationOccurred('error');
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
             changed = true;
           }
         }
@@ -214,16 +236,16 @@
         let btnHtml = '';
 
         if (st === 'claimed') {
-          btnHtml = `<button class="btn-done" disabled>تم الاستلام ✓</button>`;
+          btnHtml = `<button class="btn-done" disabled>Claimed ✓</button>`;
         } else if (st === 'ready') {
-          btnHtml = `<button class="btn-green" onclick="claimTask('${t.id}', ${t.reward})">استلام الجائزة</button>`;
+          btnHtml = `<button class="btn-green" onclick="claimTask('${t.id}', ${t.reward})">Claim</button>`;
         } else if (ver) {
-          btnHtml = `<button class="btn-wait" disabled>تحقق ${ver.remaining}ث...</button>`;
+          btnHtml = `<button class="btn-wait" disabled>Wait ${ver.remaining}s...</button>`;
         } else {
-          btnHtml = `<button class="btn-gold" onclick="openTask('${t.id}', '${t.url}')">تنفيذ</button>`;
+          btnHtml = `<button class="btn-gold" onclick="openTask('${t.id}', '${t.url}')">Go</button>`;
         }
 
-        const warnHtml = warn ? `<small>⚠️ لم تكتمل المتابعة! اضغط وانتظر ${VERIFY_SECONDS} ثانية</small>` : '';
+        const warnHtml = warn ? `<small>⚠️ Task incomplete! Wait ${VERIFY_SECONDS}s</small>` : '';
 
         container.innerHTML += `
           <div class="card">
@@ -270,7 +292,7 @@
       if (taskStatus[id] === 'ready') {
         score += reward;
         taskStatus[id] = 'claimed';
-        tg.HapticFeedback.notificationOccurred('success');
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         saveData();
         updateUI();
         renderTasks();
@@ -305,20 +327,46 @@
       if (referrals >= target && !claimedRefs[target]) {
         score += reward;
         claimedRefs[target] = true;
-        tg.HapticFeedback.notificationOccurred('success');
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         saveData();
         updateUI();
         renderRefs();
       }
     }
 
-        // زر الدعوة
+    // شراء تذكرة طلب حلقة بـ 10,000 عملة
+    function buyTicket() {
+      if (score >= TICKET_PRICE) {
+        score -= TICKET_PRICE;
+        tickets += 1;
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        saveData();
+        updateUI();
+        tg.showAlert("تم شراء 1 تذكرة طلب بنجاح! 🎟️");
+      } else {
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        tg.showAlert("رصيدك غير كافٍ! تحتاج إلى 10,000 عملة لشراء تذكرة.");
+      }
+    }
+
+    // استخدام التذكرة والانتقال لبوت الأرشفة الثاني
+    function submitEpisodeRequest() {
+      if (tickets <= 0) {
+        tg.showAlert("ليس لديك تذاكر طلب! اشترِ تذكرة أولاً بـ 10,000 عملة.");
+        return;
+      }
+      tickets -= 1;
+      saveData();
+      updateUI();
+      tg.openTelegramLink("https://" + "t.me/" + archiveBotUsername + "?start=redeem_ticket");
+    }
+
+    // زر الدعوة
     document.getElementById('invite-btn').addEventListener('click', () => {
       const userId = tg.initDataUnsafe?.user?.id || "player";
       const inviteLink = "https://" + "t.me/" + botUsername + "/tap_to_earn?startapp=ref_" + userId;
-const shareText = "انضم معي في لعبة Kotuchi Tap واجمع العملات مجاناً!";
-tg.openTelegramLink("https://" + "t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(shareText));
-
+      const shareText = "انضم معي في لعبة Kotuchi Tap واجمع العملات مجاناً!";
+      tg.openTelegramLink("https://" + "t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(shareText));
     });
 
     // التنقل بين التبويبات
@@ -339,3 +387,4 @@ tg.openTelegramLink("https://" + "t.me/share/url?url=" + encodeURIComponent(invi
   </script>
 </body>
 </html>
+
