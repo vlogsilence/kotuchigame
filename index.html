@@ -3,40 +3,110 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>لعبة النقر</title>
+  <title>Kotuchi Tap</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0; padding: 0; background: #121212; color: #fff;
-      font-family: system-ui, sans-serif; display: flex; flex-direction: column;
-      align-items: center; justify-content: space-between; height: 100vh; user-select: none;
+      background: #121212; color: #fff; font-family: system-ui, sans-serif;
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 100vh; user-select: none; overflow: hidden;
     }
-    .score-box { margin-top: 40px; text-align: center; }
-    .score { font-size: 48px; font-weight: bold; color: #f5b041; }
+    .header { padding: 15px; text-align: center; background: #181818; border-bottom: 1px solid #2a2a2a; }
+    .score-label { font-size: 13px; color: #aaa; }
+    .score { font-size: 38px; font-weight: bold; color: #f5b041; margin-top: 4px; }
+    
+    .tab-content { flex: 1; overflow-y: auto; padding: 15px; display: none; flex-direction: column; align-items: center; }
+    .tab-content.active { display: flex; }
+    #tab-play { justify-content: space-around; }
+
     .coin {
-      width: 220px; height: 220px; border-radius: 50%;
-      background: radial-gradient(circle, #f1c40f, #d4ac0d);
-      box-shadow: 0 0 30px rgba(241, 196, 15, 0.4);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 64px; cursor: pointer; transition: transform 0.08s;
+      width: 210px; height: 210px; border-radius: 50%;
+      box-shadow: 0 0 35px rgba(241, 196, 15, 0.35);
+      overflow: hidden; cursor: pointer; transition: transform 0.08s;
+      background: #1e1e1e;
     }
+    .coin img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
     .coin:active { transform: scale(0.93); }
-    .energy-box { margin-bottom: 40px; width: 80%; text-align: center; }
-    .bar-bg { background: #333; height: 14px; border-radius: 7px; overflow: hidden; margin-top: 8px; }
+
+    .energy-box { width: 90%; text-align: center; }
+    .bar-bg { background: #333; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 6px; }
     .bar-fill { background: #f1c40f; height: 100%; width: 100%; transition: width 0.2s; }
+
+    .card {
+      background: #1e1e1e; border: 1px solid #2e2e2e; border-radius: 12px;
+      padding: 12px; width: 100%; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-info h4 { font-size: 14px; margin-bottom: 4px; color: #fff; }
+    .card-info p { font-size: 12px; color: #f5b041; font-weight: bold; }
+    .card-info small { font-size: 11px; color: #e74c3c; display: block; margin-top: 3px; }
+
+    button {
+      border: none; border-radius: 8px; padding: 8px 14px; font-weight: bold;
+      cursor: pointer; font-size: 12px; transition: 0.2s; min-width: 95px;
+    }
+    .btn-gold { background: #f1c40f; color: #000; }
+    .btn-green { background: #2ecc71; color: #000; }
+    .btn-wait { background: #2980b9; color: #fff; cursor: wait; }
+    .btn-done { background: #333; color: #888; cursor: default; }
+    button:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .invite-banner {
+      background: linear-gradient(135deg, #2c2208, #1e1e1e);
+      border: 1px solid #f5b041; border-radius: 12px; padding: 14px;
+      width: 100%; text-align: center; margin-bottom: 12px;
+    }
+    .invite-banner .btn-gold { width: 100%; padding: 11px; font-size: 14px; margin-top: 10px; }
+
+    .nav {
+      display: flex; background: #181818; border-top: 1px solid #2a2a2a;
+      padding: 8px 0; justify-content: space-around;
+    }
+    .nav-btn {
+      background: none; color: #888; font-size: 13px; padding: 6px 16px;
+      border-radius: 8px; min-width: auto;
+    }
+    .nav-btn.active { background: #2a2a2a; color: #f5b041; }
   </style>
 </head>
 <body>
-  <div class="score-box">
-    <div>رصيدك الحالي</div>
+
+  <div class="header">
+    <div class="score-label">رصيدك الحالي من Kotuchi</div>
     <div class="score" id="score">0</div>
   </div>
 
-  <div class="coin" id="coin">🪙</div>
+  <!-- شاشة اللعب -->
+  <div id="tab-play" class="tab-content active">
+    <div class="coin" id="coin">
+      <img src="Coin[1].png" alt="Kotuchi Coin">
+    </div>
+    <div class="energy-box">
+      <div>⚡ الطاقة: <span id="energy-text">500</span> / 500</div>
+      <div class="bar-bg"><div class="bar-fill" id="energy-bar"></div></div>
+    </div>
+  </div>
 
-  <div class="energy-box">
-    <div>⚡ الطاقة: <span id="energy-text">500</span> / 500</div>
-    <div class="bar-bg"><div class="bar-fill" id="energy-bar"></div></div>
+  <!-- شاشة المهام -->
+  <div id="tab-tasks" class="tab-content">
+    <div id="tasks-list" style="width: 100%;"></div>
+  </div>
+
+  <!-- شاشة الإحالات -->
+  <div id="tab-refs" class="tab-content">
+    <div class="invite-banner">
+      <div style="font-size: 14px;">إحالاتك الحالية: <strong id="ref-count" style="color:#f5b041;">0</strong></div>
+      <button class="btn-gold" id="invite-btn">دعوة صديق الآن 📤</button>
+    </div>
+    <div id="refs-list" style="width: 100%;"></div>
+  </div>
+
+  <!-- شريط التنقل -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('play', this)">🪙 النقر</button>
+    <button class="nav-btn" onclick="switchTab('tasks', this)">📋 المهام</button>
+    <button class="nav-btn" onclick="switchTab('refs', this)">👥 الإحالات</button>
   </div>
 
   <script>
@@ -46,37 +116,210 @@
     let score = 0;
     let energy = 500;
     const maxEnergy = 500;
+    let referrals = 0;
+    let claimedRefs = {};
+    let taskStatus = {};
+    let verifyingTasks = {};
+    let failedWarning = {};
+    const botUsername = "kotuchi_bot";
+    const VERIFY_SECONDS = 20;
 
-    const scoreEl = document.getElementById('score');
-    const energyText = document.getElementById('energy-text');
-    const energyBar = document.getElementById('energy-bar');
-    const coinEl = document.getElementById('coin');
+    // قائمة المهام (عدّل الروابط هنا لوضع روابط قنواتك وحساباتك الحقيقية)
+    const tasks = [
+      { id: "tg_channel", title: "متابعة قناة تيليغرام الرسمية", reward: 100000, url: "https://t.me/kotuchi" },
+      { id: "tg_group", title: "الانضمام لمجموعة الدردشة", reward: 100000, url: "https://t.me/kotuchi_gr1" },
+      { id: "twitter", title: "متابعة حسابنا على تويتر (X)", reward: 100000, url: "https://x.com/kotuchitv" },
+      { id: "Rumble", title: "الاشتراك في قناة يوتيوب", reward: 100000, url: "https://rumble.com/user/kotuchi" }
+    ];
 
-    // استرجاع النقاط المحفوظة من سحابة تيليغرام
-    tg.CloudStorage.getItem('user_score', (err, val) => {
-      if (!err && val) {
-        score = parseInt(val, 10) || 0;
-        scoreEl.innerText = score;
+    // مستويات الإحالات
+    const refTiers = [
+      { target: 25, reward: 1000000 },
+      { target: 50, reward: 2000000 },
+      { target: 100, reward: 5000000 }
+    ];
+
+    // استرجاع البيانات من سحابة تيليغرام
+    tg.CloudStorage.getItems(['user_score', 'ref_count', 'claimed_refs', 'task_status'], (err, vals) => {
+      if (!err && vals) {
+        score = parseInt(vals.user_score, 10) || 0;
+        referrals = parseInt(vals.ref_count, 10) || 0;
+        try { claimedRefs = JSON.parse(vals.claimed_refs || "{}"); } catch(e) {}
+        try { taskStatus = JSON.parse(vals.task_status || "{}"); } catch(e) {}
       }
+      updateUI();
+      renderTasks();
+      renderRefs();
     });
 
-    function updateUI() {
-      scoreEl.innerText = score;
-      energyText.innerText = energy;
-      energyBar.style.width = (energy / maxEnergy * 100) + '%';
+    function saveData() {
+      tg.CloudStorage.setItem('user_score', score.toString());
+      tg.CloudStorage.setItem('claimed_refs', JSON.stringify(claimedRefs));
+      tg.CloudStorage.setItem('task_status', JSON.stringify(taskStatus));
     }
 
-    coinEl.addEventListener('pointerdown', () => {
+    function updateUI() {
+      document.getElementById('score').innerText = score.toLocaleString();
+      document.getElementById('energy-text').innerText = energy;
+      document.getElementById('energy-bar').style.width = (energy / maxEnergy * 100) + '%';
+      document.getElementById('ref-count').innerText = referrals;
+    }
+
+    // النقر على العملة
+    document.getElementById('coin').addEventListener('pointerdown', () => {
       if (energy > 0) {
         score += 1;
         energy -= 1;
         updateUI();
-        tg.HapticFeedback.impactOccurred('light'); // اهتزاز خفيف عند النقر
-        tg.CloudStorage.setItem('user_score', score.toString()); // حفظ النقاط
+        tg.HapticFeedback.impactOccurred('light');
+        tg.CloudStorage.setItem('user_score', score.toString());
+      }
+    });
+    // رصد عودة المستخدم للتطبيق قبل انتهاء المؤقت
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        const now = Date.now();
+        let changed = false;
+        for (let id in verifyingTasks) {
+          const elapsed = (now - verifyingTasks[id].startTime) / 1000;
+          if (elapsed < VERIFY_SECONDS) {
+            clearInterval(verifyingTasks[id].timer);
+            delete verifyingTasks[id];
+            failedWarning[id] = true;
+            tg.HapticFeedback.notificationOccurred('error');
+            changed = true;
+          }
+        }
+        if (changed) renderTasks();
       }
     });
 
-    // إعادة شحن الطاقة تلقائياً كل ثانية
+    // عرض المهام
+    function renderTasks() {
+      const container = document.getElementById('tasks-list');
+      container.innerHTML = '';
+      tasks.forEach(t => {
+        const st = taskStatus[t.id];
+        const ver = verifyingTasks[t.id];
+        const warn = failedWarning[t.id];
+        let btnHtml = '';
+
+        if (st === 'claimed') {
+          btnHtml = `<button class="btn-done" disabled>تم الاستلام ✓</button>`;
+        } else if (st === 'ready') {
+          btnHtml = `<button class="btn-green" onclick="claimTask('${t.id}', ${t.reward})">استلام الجائزة</button>`;
+        } else if (ver) {
+          btnHtml = `<button class="btn-wait" disabled>تحقق ${ver.remaining}ث...</button>`;
+        } else {
+          btnHtml = `<button class="btn-gold" onclick="openTask('${t.id}', '${t.url}')">تنفيذ</button>`;
+        }
+
+        const warnHtml = warn ? `<small>⚠️ لم تكتمل المتابعة! اضغط وانتظر ${VERIFY_SECONDS} ثانية</small>` : '';
+
+        container.innerHTML += `
+          <div class="card">
+            <div class="card-info">
+              <h4>${t.title}</h4>
+              <p>+${t.reward.toLocaleString()} 🪙</p>
+              ${warnHtml}
+            </div>
+            ${btnHtml}
+          </div>`;
+      });
+    }
+
+    function openTask(id, url) {
+      delete failedWarning[id];
+      if (url.includes('t.me/')) {
+        tg.openTelegramLink(url);
+      } else {
+        tg.openLink(url);
+      }
+
+      verifyingTasks[id] = {
+        startTime: Date.now(),
+        remaining: VERIFY_SECONDS,
+        timer: setInterval(() => {
+          const elapsed = Math.floor((Date.now() - verifyingTasks[id].startTime) / 1000);
+          const rem = VERIFY_SECONDS - elapsed;
+          if (rem <= 0) {
+            clearInterval(verifyingTasks[id].timer);
+            delete verifyingTasks[id];
+            taskStatus[id] = 'ready';
+            saveData();
+            renderTasks();
+          } else {
+            verifyingTasks[id].remaining = rem;
+            renderTasks();
+          }
+        }, 1000)
+      };
+      renderTasks();
+    }
+
+    function claimTask(id, reward) {
+      if (taskStatus[id] === 'ready') {
+        score += reward;
+        taskStatus[id] = 'claimed';
+        tg.HapticFeedback.notificationOccurred('success');
+        saveData();
+        updateUI();
+        renderTasks();
+      }
+    }
+
+    // عرض مستويات الإحالات
+    function renderRefs() {
+      const container = document.getElementById('refs-list');
+      container.innerHTML = '';
+      refTiers.forEach(tier => {
+        const isClaimed = claimedRefs[tier.target];
+        const canClaim = referrals >= tier.target && !isClaimed;
+        let btnHtml = '';
+        if (isClaimed) {
+          btnHtml = `<button class="btn-done" disabled>تم الاستلام ✓</button>`;
+        } else {
+          btnHtml = `<button class="btn-green" ${canClaim ? '' : 'disabled'} onclick="claimRef(${tier.target}, ${tier.reward})">استلام</button>`;
+        }
+        container.innerHTML += `
+          <div class="card">
+            <div class="card-info">
+              <h4>دعوة ${tier.target} صديق (${Math.min(referrals, tier.target)}/${tier.target})</h4>
+              <p>+${tier.reward.toLocaleString()} 🪙</p>
+            </div>
+            ${btnHtml}
+          </div>`;
+      });
+    }
+
+    function claimRef(target, reward) {
+      if (referrals >= target && !claimedRefs[target]) {
+        score += reward;
+        claimedRefs[target] = true;
+        tg.HapticFeedback.notificationOccurred('success');
+        saveData();
+        updateUI();
+        renderRefs();
+      }
+    }
+
+    // زر الدعوة
+    document.getElementById('invite-btn').addEventListener('click', () => {
+      const userId = tg.initDataUnsafe?.user?.id || "player";
+      const inviteLink = `https://t.me{botUsername}/tap_to_earn?startapp=ref_${userId}`;
+      const shareText = "انضم معي في لعبة Kotuchi Tap واجمع العملات مجاناً!";
+      tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeURIComponent(shareText)}`);
+    });
+
+    // التنقل بين التبويبات
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // تجديد الطاقة
     setInterval(() => {
       if (energy < maxEnergy) {
         energy = Math.min(maxEnergy, energy + 2);
@@ -86,3 +329,5 @@
   </script>
 </body>
 </html>
+
+  
