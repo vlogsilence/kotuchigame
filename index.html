@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>لعبة النقر</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body {
+      margin: 0; padding: 0; background: #121212; color: #fff;
+      font-family: system-ui, sans-serif; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; height: 100vh; user-select: none;
+    }
+    .score-box { margin-top: 40px; text-align: center; }
+    .score { font-size: 48px; font-weight: bold; color: #f5b041; }
+    .coin {
+      width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(circle, #f1c40f, #d4ac0d);
+      box-shadow: 0 0 30px rgba(241, 196, 15, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 64px; cursor: pointer; transition: transform 0.08s;
+    }
+    .coin:active { transform: scale(0.93); }
+    .energy-box { margin-bottom: 40px; width: 80%; text-align: center; }
+    .bar-bg { background: #333; height: 14px; border-radius: 7px; overflow: hidden; margin-top: 8px; }
+    .bar-fill { background: #f1c40f; height: 100%; width: 100%; transition: width 0.2s; }
+  </style>
+</head>
+<body>
+  <div class="score-box">
+    <div>رصيدك الحالي</div>
+    <div class="score" id="score">0</div>
+  </div>
+
+  <div class="coin" id="coin">🪙</div>
+
+  <div class="energy-box">
+    <div>⚡ الطاقة: <span id="energy-text">500</span> / 500</div>
+    <div class="bar-bg"><div class="bar-fill" id="energy-bar"></div></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    let score = 0;
+    let energy = 500;
+    const maxEnergy = 500;
+
+    const scoreEl = document.getElementById('score');
+    const energyText = document.getElementById('energy-text');
+    const energyBar = document.getElementById('energy-bar');
+    const coinEl = document.getElementById('coin');
+
+    // استرجاع النقاط المحفوظة من سحابة تيليغرام
+    tg.CloudStorage.getItem('user_score', (err, val) => {
+      if (!err && val) {
+        score = parseInt(val, 10) || 0;
+        scoreEl.innerText = score;
+      }
+    });
+
+    function updateUI() {
+      scoreEl.innerText = score;
+      energyText.innerText = energy;
+      energyBar.style.width = (energy / maxEnergy * 100) + '%';
+    }
+
+    coinEl.addEventListener('pointerdown', () => {
+      if (energy > 0) {
+        score += 1;
+        energy -= 1;
+        updateUI();
+        tg.HapticFeedback.impactOccurred('light'); // اهتزاز خفيف عند النقر
+        tg.CloudStorage.setItem('user_score', score.toString()); // حفظ النقاط
+      }
+    });
+
+    // إعادة شحن الطاقة تلقائياً كل ثانية
+    setInterval(() => {
+      if (energy < maxEnergy) {
+        energy = Math.min(maxEnergy, energy + 2);
+        updateUI();
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
