@@ -351,15 +351,16 @@
 
     // استخدام التذكرة والانتقال لبوت الأرشفة الثاني
     function submitEpisodeRequest() {
-      if (tickets <= 0) {
-        tg.showAlert("ليس لديك تذاكر طلب! اشترِ تذكرة أولاً بـ 10,000 عملة.");
-        return;
-      }
-      tickets -= 1;
-      saveData();
-      updateUI();
-      tg.openTelegramLink("https://" + "t.me/" + archiveBotUsername + "?start=redeem_ticket");
-    }
+  if (tickets <= 0) {
+    tg.showAlert("ليس لديك تذاكر طلب! اشترِ تذكرة أولاً بـ 10,000 عملة.");
+    return;
+  }
+  tickets -= 1;
+  saveData();
+  updateUI();
+  const uniqueCode = "tk_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+  tg.openTelegramLink("https://t.me" + archiveBotUsername + "?start=" + uniqueCode);
+}
 
     // زر الدعوة
     document.getElementById('invite-btn').addEventListener('click', () => {
