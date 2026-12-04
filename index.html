@@ -305,12 +305,12 @@ tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeU
       }
     }
 
-    // زر الدعوة
+        // زر الدعوة
     document.getElementById('invite-btn').addEventListener('click', () => {
       const userId = tg.initDataUnsafe?.user?.id || "player";
-      const inviteLink = `https://t.me{botUsername}/tap_to_earn?startapp=ref_${userId}`;
+      const inviteLink = "https://t.me" + botUsername + "/tap_to_earn?startapp=ref_" + userId;
       const shareText = "انضم معي في لعبة Kotuchi Tap واجمع العملات مجاناً!";
-      tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeURIComponent(shareText)}`);
+      tg.openTelegramLink("https://t.me" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(shareText));
     });
 
     // التنقل بين التبويبات
@@ -331,5 +331,3 @@ tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeU
   </script>
 </body>
 </html>
-
-  
