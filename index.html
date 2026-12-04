@@ -128,10 +128,10 @@ tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeU
 
     // قائمة المهام (عدّل الروابط هنا لوضع روابط قنواتك وحساباتك الحقيقية)
     const tasks = [
-      { id: "tg_channel", title: "متابعة قناة تيليغرام الرسمية", reward: 100000, url: "https://t.me/kotuchi" },
-      { id: "tg_group", title: "الانضمام لمجموعة الدردشة", reward: 100000, url: "https://t.me/kotuchi_gr1" },
-      { id: "twitter", title: "متابعة حسابنا على تويتر (X)", reward: 100000, url: "https://x.com/kotuchitv" },
-      { id: "Rumble", title: "الاشتراك في قناة يوتيوب", reward: 100000, url: "https://rumble.com/user/kotuchi" }
+      { id: "tg_channel", title: "Follow Official Telegram Channel", reward: 100000, url: "https://t.me/kotuchi" },
+      { id: "tg_group", title: "Join Telegram Community Group", reward: 100000, url: "https://t.me/kotuchi_gr1" },
+      { id: "twitter", title: "Follow Us on X (Twitter)", reward: 100000, url: "https://x.com/kotuchitv" },
+      { id: "Rumble", title: "Subscribe to Our Rumble Channel", reward: 100000, url: "https://rumble.com/user/kotuchi" }
     ];
 
     // مستويات الإحالات
@@ -141,18 +141,26 @@ tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeU
       { target: 100, reward: 5000000 }
     ];
 
+      // تشغيل الواجهة والمهام فوراً
+    updateUI();
+    renderTasks();
+    renderRefs();
+
     // استرجاع البيانات من سحابة تيليغرام
-    tg.CloudStorage.getItems(['user_score', 'ref_count', 'claimed_refs', 'task_status'], (err, vals) => {
-      if (!err && vals) {
-        score = parseInt(vals.user_score, 10) || 0;
-        referrals = parseInt(vals.ref_count, 10) || 0;
-        try { claimedRefs = JSON.parse(vals.claimed_refs || "{}"); } catch(e) {}
-        try { taskStatus = JSON.parse(vals.task_status || "{}"); } catch(e) {}
-      }
-      updateUI();
-      renderTasks();
-      renderRefs();
-    });
+    if (tg.CloudStorage) {
+      tg.CloudStorage.getItems(['user_score', 'ref_count', 'claimed_refs', 'task_status'], (err, vals) => {
+        if (!err && vals) {
+          score = parseInt(vals.user_score, 10) || 0;
+          referrals = parseInt(vals.ref_count, 10) || 0;
+          try { claimedRefs = JSON.parse(vals.claimed_refs || "{}"); } catch(e) {}
+          try { taskStatus = JSON.parse(vals.task_status || "{}"); } catch(e) {}
+          updateUI();
+          renderTasks();
+          renderRefs();
+        }
+      });
+    }
+
 
     function saveData() {
       tg.CloudStorage.setItem('user_score', score.toString());
@@ -308,9 +316,10 @@ tg.openTelegramLink(`https://t.me{encodeURIComponent(inviteLink)}&text=${encodeU
         // زر الدعوة
     document.getElementById('invite-btn').addEventListener('click', () => {
       const userId = tg.initDataUnsafe?.user?.id || "player";
-      const inviteLink = "https://t.me" + botUsername + "/tap_to_earn?startapp=ref_" + userId;
-      const shareText = "انضم معي في لعبة Kotuchi Tap واجمع العملات مجاناً!";
-      tg.openTelegramLink("https://t.me" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(shareText));
+      const inviteLink = "https://" + "t.me/" + botUsername + "/tap_to_earn?startapp=ref_" + userId;
+const shareText = "انضم معي في لعبة Kotuchi Tap واجمع العملات مجاناً!";
+tg.openTelegramLink("https://" + "t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(shareText));
+
     });
 
     // التنقل بين التبويبات
