@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <script src='https://libtl.com/sdk.js' data-zone='12444080' data-sdk='show_12444080'></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Kotuchi Tap</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src='https://libtl.com/sdk.js' data-zone='12444080' data-sdk='show_12444080'></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -271,46 +271,51 @@ show_12444080().then(() => {
       });
     }
 
-    function openTask(id, url) {
+function openTask(id, url) {
     delete failedWarning[id];
 
     if (id === 'ADS') {
-        show_12444080().then(() => {
-            taskStatus[id] = 'ready';
-            saveData();
-            renderTasks();
-        }).catch((e) => {
-            failedWarning[id] = true;
-            renderTasks();
-        });
+        if (typeof show_12444080 === 'function') {
+            show_12444080().then(() => {
+                taskStatus[id] = 'ready';
+                saveData();
+                renderTasks();
+            }).catch((e) => {
+                failedWarning[id] = true;
+                renderTasks();
+            });
+        } else {
+            alert("جاري تحميل الإعلان، حاول بعد ثوانٍ.");
+        }
         return;
     }
-      if (url.includes('t.me/')) {
-        tg.openTelegramLink(url);
-      } else {
-        tg.openLink(url);
-      }
 
-      verifyingTasks[id] = {
+    if (url.includes('t.me/')) {
+        tg.openTelegramLink(url);
+    } else {
+        tg.openLink(url);
+    }
+
+    verifyingTasks[id] = {
         startTime: Date.now(),
         remaining: VERIFY_SECONDS,
         timer: setInterval(() => {
-          const elapsed = Math.floor((Date.now() - verifyingTasks[id].startTime) / 1000);
-          const rem = VERIFY_SECONDS - elapsed;
-          if (rem <= 0) {
-            clearInterval(verifyingTasks[id].timer);
-            delete verifyingTasks[id];
-            taskStatus[id] = 'ready';
-            saveData();
-            renderTasks();
-          } else {
-            verifyingTasks[id].remaining = rem;
-            renderTasks();
-          }
+            const elapsed = Math.floor((Date.now() - verifyingTasks[id].startTime) / 1000);
+            const rem = VERIFY_SECONDS - elapsed;
+            if (rem <= 0) {
+                clearInterval(verifyingTasks[id].timer);
+                delete verifyingTasks[id];
+                taskStatus[id] = 'ready';
+                saveData();
+                renderTasks();
+            } else {
+                verifyingTasks[id].remaining = rem;
+                renderTasks();
+            }
         }, 1000)
-      };
-      renderTasks();
-    }
+    };
+    renderTasks();
+}
 
     function claimTask(id, reward) {
       if (taskStatus[id] === 'ready') {
