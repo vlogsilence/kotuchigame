@@ -151,8 +151,9 @@
        { id: "tg_channel", title: "Follow Official Telegram Channel", reward: 100000, url: "https://t.me/kotuchi" },
       { id: "tg_group", title: "Join Telegram Community Group", reward: 100000, url: "https://t.me/kotuchi_gr1" },
       { id: "twitter", title: "Follow Us on X (Twitter)", reward: 100000, url: "https://x.com/kotuchitv" },
-      { id: "ADS", title: "Watch to earn ", reward: 10000, url: "" }
-             
+      { id: "ADS_1", title: "Watch Ad 1", reward: 10000, url: "" },
+      { id: "ADS_2", title: "Watch Ad 2 (Popup)", reward: 10000, url: "" }
+
     ];
 
     const refTiers = [
@@ -264,21 +265,36 @@
 function openTask(id, url) {
     delete failedWarning[id];
 
-    if (id === 'ADS') {
+    // الإعلان الأول: Rewarded Interstitial
+    if (id === 'ADS_1') {
         if (typeof show_12444080 === 'function') {
             show_12444080().then(() => {
                 taskStatus[id] = 'ready';
                 saveData();
                 renderTasks();
-            }).catch((e) => {
+            }).catch(() => {
                 failedWarning[id] = true;
                 renderTasks();
             });
-        } else {
-            alert("جاري تحميل الإعلان، حاول بعد ثوانٍ.");
         }
         return;
     }
+
+    // الإعلان الثاني: Rewarded Popup
+    if (id === 'ADS_2') {
+        if (typeof show_12444080 === 'function') {
+            show_12444080('pop').then(() => {
+                taskStatus[id] = 'ready';
+                saveData();
+                renderTasks();
+            }).catch(() => {
+                failedWarning[id] = true;
+                renderTasks();
+            });
+        }
+        return;
+    }
+
 
     if (url.includes('t.me/')) {
         tg.openTelegramLink(url);
@@ -307,16 +323,23 @@ function openTask(id, url) {
     renderTasks();
 }
 
-    function claimTask(id, reward) {
-      if (taskStatus[id] === 'ready') {
+function claimTask(id, reward) {
+    if (taskStatus[id] === 'ready') {
         score += reward;
-        taskStatus[id] = 'claimed';
+        
+        // إذا كانت المهمة إعلاناً، أعد ضبطها لتتجدد فوراً
+        if (id === 'ADS_1' || id === 'ADS_2') {
+            delete taskStatus[id];
+        } else {
+            taskStatus[id] = 'claimed';
+        }
+
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         saveData();
         updateUI();
         renderTasks();
-      }
     }
+}
 
     // عرض مستويات الإحالات
     function renderRefs() {
