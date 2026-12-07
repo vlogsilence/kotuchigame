@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <script src='//libtl.com/sdk.js' data-zone='12444080' data-sdk='show_12444080'></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Kotuchi Tap</title>
@@ -150,7 +151,18 @@
        { id: "tg_channel", title: "Follow Official Telegram Channel", reward: 100000, url: "https://t.me/kotuchi" },
       { id: "tg_group", title: "Join Telegram Community Group", reward: 100000, url: "https://t.me/kotuchi_gr1" },
       { id: "twitter", title: "Follow Us on X (Twitter)", reward: 100000, url: "https://x.com/kotuchitv" },
-      { id: "Rumble", title: "Subscribe to Our Rumble Channel", reward: 100000, url: "https://rumble.com/user/kotuchi" }
+      { id: "ADS", title: "Watch to earn ", reward: 10000, url: "" }
+      
+
+// Rewarded interstitial
+
+show_12444080().then(() => {
+    // You need to add your user reward function here, which will be executed after the user watches the ad.
+    // For more details, please refer to the detailed instructions.
+    alert('You have seen an ad!');
+})
+
+        
     ];
 
     const refTiers = [
@@ -260,7 +272,19 @@
     }
 
     function openTask(id, url) {
-      delete failedWarning[id];
+    delete failedWarning[id];
+
+    if (id === 'ADS') {
+        show_12444080().then(() => {
+            taskStatus[id] = 'ready';
+            saveData();
+            renderTasks();
+        }).catch((e) => {
+            failedWarning[id] = true;
+            renderTasks();
+        });
+        return;
+    }
       if (url.includes('t.me/')) {
         tg.openTelegramLink(url);
       } else {
